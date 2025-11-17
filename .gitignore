@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+*.pdb
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Editor / OS files
+.vscode/
+.idea/
+*.suo
+*.user
+*.sln
+.DS_Store
+Thumbs.db
+
+# Output, uploads, DB (don't commit user uploads, generated CSVs, or local DB)
+uploads/
+outputs/
+metadata.db
+*.sqlite
+*.sqlite3
+
+# Build / packaging
+build/
+dist/
+*.egg-info/
+
+# Logs
+*.log
+
+# Temp files
+*.swp
+*.swo
+*.tmp
+
+# Optional: local secrets file
+.env
+

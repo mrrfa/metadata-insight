@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Metadata Extractor — Upload</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <style>
+    body { background:#f3f7fb; }
+    .sidebar { background:#fff; min-height:100vh; border-right:1px solid #e6eef8; }
+    .header { background:#0b63a6; color:#fff; padding:10px 20px; }
+    .dropzone { border:2px dashed #c7d9ee; background:#fff; padding:30px; text-align:center; cursor:pointer; }
+    .dropzone.hover { background:#f0f7ff; }
+    .card { margin-bottom:1rem; }
+    .btn-primary { background:#0b63a6; border-color:#0b63a6; }
+  </style>
+</head>
+<body>
+  <div class="header d-flex align-items-center">
+    <h5 class="mb-0">Metadata Extractor</h5>
+    <div class="ms-auto"><button id="darkToggle" class="btn btn-sm btn-outline-light">Dark</button></div>
+  </div>
+
+  <div class="container-fluid">
+    <div class="row">
+      <nav class="col-2 sidebar p-3">
+        <ul class="nav flex-column">
+          <li class="nav-item"><a class="nav-link active" href="#">Upload</a></li>
+          <li class="nav-item"><a class="nav-link" href="/results">History</a></li>
+          <li class="nav-item"><a class="nav-link" href="#">Admin</a></li>
+        </ul>
+      </nav>
+
+      <main class="col-10 p-4">
+        <div class="row">
+          <div class="col-md-8">
+            <div class="card p-3">
+              <h5>Upload files (drag & drop)</h5>
+              <p class="text-muted">Drop images, PDFs, DOCX or upload a zip.</p>
+
+              <div id="dropzone" class="dropzone mb-3">
+                <div id="dropText">Drop files here or <a href="#" id="chooseLink">choose files</a></div>
+                <input id="fileInput" type="file" multiple style="display:none" />
+                <div id="fileList" class="mt-2 text-start"></div>
+              </div>
+
+              <div>
+                <button id="uploadBtn" class="btn btn-primary">Upload & Extract</button>
+                <button id="resetBtn" class="btn btn-outline-secondary">Reset</button>
+              </div>
+
+              <div id="progressWrap" class="mt-3" style="display:none">
+                <div class="progress">
+                  <div id="progressBar" class="progress-bar" role="progressbar" style="width:0%">0%</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <div class="card p-3">
+              <h6>Quick tips</h6>
+              <ul>
+                <li>For many files upload a zip.</li>
+                <li>Preview results as Table or JSON.</li>
+                <li>Click "Download CSV" to save results.</li>
+              </ul>
+            </div>
+
+            <div id="statusCard" class="card p-3 mt-3">
+              <h6>Status</h6>
+              <div id="statusText">Waiting for upload</div>
+              <div class="mt-2"><a id="downloadCsvBtn" class="btn btn-sm btn-primary" style="display:none">Download CSV</a></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- results area (table / json) -->
+        <div id="resultsArea" class="mt-4" style="display:none">
+          <div class="card p-3">
+            <div class="d-flex mb-2">
+              <div>
+                <button id="tableViewBtn" class="btn btn-sm btn-outline-primary me-2">Table view</button>
+                <button id="jsonViewBtn" class="btn btn-sm btn-outline-secondary">JSON</button>
+              </div>
+              <div class="ms-auto">
+                <a id="downloadCsvBtn2" class="btn btn-sm btn-primary" style="display:none">Download CSV</a>
+              </div>
+            </div>
+
+            <div id="tableContainer" style="display:none; max-height:420px; overflow:auto;">
+              <table id="metaTable" class="table table-striped table-sm"></table>
+            </div>
+
+            <pre id="jsonContainer" style="display:none; white-space:pre-wrap; background:#fafafa; padding:10px; border:1px solid #eee; max-height:420px; overflow:auto"></pre>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+<script>
+  const drop = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const chooseLink = document.getElementById('chooseLink');
+  const fileList = document.getElementById('fileList');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+  const statusText = document.getElementById('statusText');
+  const resultsArea = document.getElementById('resultsArea');
+  const tableViewBtn = document.getElementById('tableViewBtn');
+  const jsonViewBtn = document.getElementById('jsonViewBtn');
+  const tableContainer = document.getElementById('tableContainer');
+  const jsonContainer = document.getElementById('jsonContainer');
+  const metaTable = document.getElementById('metaTable');
+  const downloadCsvBtn = document.getElementById('downloadCsvBtn');
+  const downloadCsvBtn2 = document.getElementById('downloadCsvBtn2');
+
+  let chosenFiles = [];
+
+  chooseLink.addEventListener('click', (e) => { e.preventDefault(); fileInput.click(); });
+  fileInput.addEventListener('change', e => addFiles([...e.target.files]) );
+
+  function addFiles(list){
+    for(const f of list){
+      chosenFiles.push(f);
+    }
+    renderFileList();
+  }
+
+  function renderFileList(){
+    if(chosenFiles.length===0){ fileList.innerHTML=''; return; }
+    fileList.innerHTML = chosenFiles.map(f => `<div>${f.name} — ${Math.round(f.size/1024)} KB</div>`).join('');
+  }
+
+  // drag events
+  drop.addEventListener('dragover', (e)=>{ e.preventDefault(); drop.classList.add('hover'); });
+  drop.addEventListener('dragleave', ()=> drop.classList.remove('hover'));
+  drop.addEventListener('drop', (e)=>{ e.preventDefault(); drop.classList.remove('hover'); addFiles([...e.dataTransfer.files]); });
+
+  resetBtn.addEventListener('click', ()=>{
+    chosenFiles = []; fileInput.value=''; renderFileList(); resultsArea.style.display='none'; statusText.textContent='Waiting for upload';
+  });
+
+  uploadBtn.addEventListener('click', async ()=>{
+    if(chosenFiles.length===0){ alert('Please add files'); return; }
+    progressWrap.style.display='block';
+    progressBar.style.width = '5%'; progressBar.textContent='Starting...';
+    statusText.textContent='Uploading...';
+
+    const form = new FormData();
+    chosenFiles.forEach(f=> form.append('file', f));
+    try{
+      const res = await fetch('/api/upload', { method:'POST', body: form });
+      if(!res.ok){ const txt = await res.text(); throw new Error(txt || 'Upload failed'); }
+      const data = await res.json();
+
+      // update UI
+      progressBar.style.width = '100%'; progressBar.textContent='Done';
+      statusText.textContent = `Processed ${data.metadata_list.length} files`;
+
+      // show results area
+      resultsArea.style.display='block';
+      downloadCsvBtn.style.display='inline-block';
+      downloadCsvBtn.href = data.csv_url;
+      downloadCsvBtn2.style.display = 'inline-block';
+      downloadCsvBtn2.href = data.csv_url;
+      // default view: table
+      buildTable(data.columns, data.metadata_list);
+      showTable();
+
+      // store json in button data (for toggles)
+      window.__mdata = data.metadata_list;
+      window.__columns = data.columns;
+
+    }catch(err){
+      statusText.textContent = 'Error: ' + err.message;
+      progressBar.style.width='0%'; progressBar.textContent='0%';
+    }
+  });
+
+  function buildTable(columns, rows){
+    // header
+    let thead = '<thead><tr>' + columns.map(c=>`<th>${c}</th>`).join('') + '</tr></thead>';
+    // body (first 200 rows safe)
+    const bodyRows = rows.map(r=>{
+      return '<tr>' + columns.map(c=>`<td>${(r[c]===null||r[c]===undefined)?'':escapeHtml(String(r[c]))}</td>`).join('') + '</tr>';
+    }).join('');
+    let tbody = `<tbody>${bodyRows}</tbody>`;
+    metaTable.innerHTML = thead + tbody;
+  }
+
+  function showTable(){ tableContainer.style.display='block'; jsonContainer.style.display='none'; }
+  function showJson(){ tableContainer.style.display='none'; jsonContainer.style.display='block'; jsonContainer.textContent = JSON.stringify(window.__mdata || [], null, 2); }
+
+  tableViewBtn.addEventListener('click', showTable);
+  jsonViewBtn.addEventListener('click', showJson);
+
+  function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+</script>
+</body>
+</html>
+
+
+
+
+
+ 

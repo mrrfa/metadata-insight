@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Batch Metadata Result</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    :root{
+      --brand-blue: #0b5ea8;
+      --light-bg: #f3f8fc;
+      --card-bg: #fff;
+    }
+    body {
+      background: var(--light-bg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      margin: 0;
+      padding-bottom: 40px;
+    }
+
+    .topbar { background: var(--brand-blue); color:#fff; padding:.6rem 1rem; }
+    .container-wide { max-width:1100px; margin: 1.25rem auto; }
+
+    .content-card {
+      background: var(--card-bg);
+      padding: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .controls { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:.75rem; }
+    .controls-left { display:flex; flex-direction:column; }
+    .top-actions { display:flex; gap:.5rem; align-items:center; }
+
+    /* table area */
+    .table-wrap { max-height:400px; overflow:auto; border:1px solid #eef3fb; border-radius:6px; }
+    table.result-table { width:100%; border-collapse:collapse; font-size:0.92rem; }
+    table.result-table th, table.result-table td { padding:.5rem .6rem; border-bottom:1px solid #eef3fb; text-align:left; vertical-align:top; }
+    table.result-table th { background:#fbfdff; position: sticky; top: 0; z-index: 2; }
+
+    /* json box */
+    pre.json-box { background:#f8fbff; padding:.75rem; border-radius:6px; border:1px solid #e8f2ff; max-height:420px; overflow:auto; white-space:pre-wrap; }
+
+    .meta-card { padding: 1rem; border-radius:6px; border:1px solid #eef3fb; margin-bottom: .75rem; background:#fff; }
+
+    /* small responsiveness */
+    @media (max-width:860px) {
+      .controls { flex-direction:column; align-items:flex-start; }
+      .top-actions { width:100%; justify-content:flex-start; }
+      .table-wrap { max-height: 320px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- header -->
+  <header class="topbar d-flex align-items-center justify-content-between">
+    <div style="font-weight:700">Metadata Extractor</div>
+    <div>
+      <a href="/" class="btn btn-sm btn-light">← Back</a>
+      <a href="{{ csv_url }}" class="btn btn-sm btn-primary">Download CSV</a>
+    </div>
+  </header>
+
+  <main class="container-wide">
+    <div class="content-card">
+
+      <div class="controls">
+        <div class="controls-left">
+          <div style="font-weight:600">Batch Metadata Result</div>
+          <div class="text-muted small">Processed {{ metadata_list|length }} file(s)</div>
+        </div>
+
+        <div class="top-actions">
+          <!-- Toggle: Table / JSON -->
+          <div class="btn-group" role="group" aria-label="view toggle">
+            <button id="btnTable" type="button" class="btn btn-outline-primary btn-sm">Table view</button>
+            <button id="btnJson" type="button" class="btn btn-outline-secondary btn-sm">JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLE VIEW (default) -->
+      <div id="viewTable">
+        <div class="table-wrap mb-2">
+          <table id="resultsTable" class="result-table">
+            <thead>
+              <tr>
+                {% if columns %}
+                  {% for c in columns %}
+                    <th>{{ c }}</th>
+                  {% endfor %}
+                {% elif metadata_list and metadata_list|length>0 %}
+                  {% for k in metadata_list[0].keys() %}
+                    <th>{{ k }}</th>
+                  {% endfor %}
+                {% else %}
+                  <th>No data</th>
+                {% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% if metadata_list %}
+                {% for row in metadata_list %}
+                  <tr>
+                    {% if columns %}
+                      {% for c in columns %}
+                        <td>{{ row.get(c, '') }}</td>
+                      {% endfor %}
+                    {% elif metadata_list and metadata_list|length>0 %}
+                      {% for k in metadata_list[0].keys() %}
+                        <td>{{ row.get(k, '') }}</td>
+                      {% endfor %}
+                    {% else %}
+                      <td>-</td>
+                    {% endif %}
+                  </tr>
+                {% endfor %}
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- JSON VIEW -->
+      <div id="viewJson" style="display:none;">
+        {% if metadata_list %}
+          <div>
+            <button id="downloadCsvTop" class="btn btn-sm btn-primary mb-2">Download CSV</button>
+          </div>
+          {% for meta in metadata_list %}
+            <div class="meta-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+                <div style="font-weight:600;">{{ meta.filename if meta.filename else 'file' }}</div>
+                <div class="text-muted small">{{ meta.extension if meta.extension else '' }} — {{ meta.size_bytes if meta.size_bytes else '' }} bytes</div>
+              </div>
+              <pre class="json-box">{{ meta | tojson(indent=2) }}</pre>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="alert alert-warning">No metadata available.</div>
+        {% endif %}
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // buttons + views
+    const btnTable = document.getElementById('btnTable');
+    const btnJson = document.getElementById('btnJson');
+    const viewTable = document.getElementById('viewTable');
+    const viewJson = document.getElementById('viewJson');
+
+    function showView(name){
+      if(name === 'table'){
+        viewTable.style.display = 'block';
+        viewJson.style.display = 'none';
+        btnTable.classList.remove('btn-outline-primary'); btnTable.classList.add('btn-primary');
+        btnJson.classList.remove('btn-primary'); btnJson.classList.add('btn-outline-secondary');
+      } else {
+        viewTable.style.display = 'none';
+        viewJson.style.display = 'block';
+        btnJson.classList.remove('btn-outline-secondary'); btnJson.classList.add('btn-primary');
+        btnTable.classList.remove('btn-primary'); btnTable.classList.add('btn-outline-primary');
+      }
+    }
+
+    // default: show table
+    showView('table');
+
+    btnTable.addEventListener('click', () => showView('table'));
+    btnJson.addEventListener('click', () => showView('json'));
+
+    // top CSV button in JSON view: use same csv_url provided by server
+    document.getElementById('downloadCsvTop').addEventListener('click', () => {
+      window.location.href = "{{ csv_url }}";
+    });
+  </script>
+</body>
+</html>
+
+
+
+
+
+

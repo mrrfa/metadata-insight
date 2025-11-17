@@ -1,0 +1,7 @@
+Flask
+Werkzeug
+exifread
+python-docx
+PyPDF2
+tqdm
+gunicorn

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>{% block title %}Metadata App{% endblock %}</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    /* UNICEF-ish blue palette */
+    :root {
+      --unicef-blue: #0b57a4;
+      --unicef-ice: #f3f8ff;
+      --card-border: #dde9fb;
+      --muted: #6b7280;
+    }
+    body { background: var(--unicef-ice); }
+    .topbar { background: linear-gradient(90deg,var(--unicef-blue),#0e4f90); color: white; }
+    .logo { font-weight:700; color: white; }
+    .sidebar { background: white; border-right: 1px solid #eee; min-height: 100vh; }
+    .nav-link.active { background: rgba(11,87,164,0.09); color: var(--unicef-blue); border-radius:6px; }
+    .card.meta { border: 1px solid var(--card-border); box-shadow: none; }
+    .btn-primary { background: var(--unicef-blue); border-color: var(--unicef-blue); }
+    .dropzone { border: 2px dashed #bcd6f7; background: white; padding: 20px; border-radius: 8px; text-align:center; cursor: pointer;}
+    pre.json-pre { white-space: pre-wrap; word-break: break-word; background: #fff; border-radius:6px; padding:12px; border:1px solid var(--card-border); }
+    .progress { height: 8px; border-radius: 6px; }
+    .table-wrap { max-height: 380px; overflow:auto; background: #fff; padding:10px; border-radius:6px; border:1px solid var(--card-border); }
+    .small-muted { color: var(--muted); font-size:0.85rem; }
+    /* dark mode */
+    body.dark { background: #0b1a2b; color: #e6eefc; }
+    body.dark .sidebar { background:#071421; border-color:#122436; }
+    body.dark .card.meta, body.dark .table-wrap { background:#071421; border-color:#122436; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="topbar py-2 px-3 d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/UNICEF_logo.svg/1280px-UNICEF_logo.svg.png" alt="logo" style="height:36px; margin-right:12px;">
+      <div class="logo">Metadata Extractor — UNICEF-style</div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <button class="btn btn-outline-light btn-sm" id="toggleDark">Dark</button>
+    </div>
+  </div>
+
+  <div class="container-fluid">
+    <div class="row g-0">
+      <nav class="col-2 sidebar p-3">
+        <ul class="nav flex-column">
+          <li class="nav-item mb-2">
+            <a class="nav-link active" href="/">Upload</a>
+          </li>
+          <li class="nav-item mb-2">
+            <a class="nav-link" href="#" onclick="alert('History page coming soon')">History</a>
+          </li>
+          <li class="nav-item mb-2">
+            <a class="nav-link" href="#" onclick="alert('Admin dashboard coming soon')">Admin</a>
+          </li>
+        </ul>
+      </nav>
+
+      <main class="col p-4">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Bootstrap + utilities -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // dark mode toggle persist
+    (function(){
+      const btn = document.getElementById('toggleDark');
+      function setDark(d){
+        if(d){ document.body.classList.add('dark'); btn.textContent='Light'; localStorage.setItem('dark','1'); }
+        else { document.body.classList.remove('dark'); btn.textContent='Dark'; localStorage.removeItem('dark'); }
+      }
+      const pref = localStorage.getItem('dark');
+      setDark(!!pref);
+      btn.addEventListener('click', ()=> setDark(!document.body.classList.contains('dark')));
+    })();
+  </script>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

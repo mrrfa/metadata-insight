@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Metadata Result</title>
+</head>
+<body>
+    <h2>Metadata Extracted:</h2>
+
+    {% for item in metadata %}
+<pre>{{ item | tojson(indent=2) }}</pre>
+<hr>
+{% endfor %}
+
+
+    <a href="{{ csv_url }}">Download CSV</a><br><br>
+
+    <a href="/">Back</a>
+</body>
+</html>
